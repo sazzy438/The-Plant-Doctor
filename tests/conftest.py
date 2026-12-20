@@ -21,9 +21,19 @@ import config  # noqa: E402
 DATASET_ROOT = Path(os.environ.get("PLANTVILLAGE_ROOT", ROOT.parent / "datasets" / "plantvillage")) / "raw" / "color"
 
 
+SAMPLES = {  # bundled PlantVillage test-split images (assets/samples), used when the dataset is absent
+    "Tomato___healthy": "tomato_healthy.jpg",
+    "Tomato___Early_blight": "tomato_early_blight.jpg",
+    "Potato___Late_blight": "potato_late_blight.jpg",
+}
+
+
 def dataset_image(class_name: str) -> Path | None:
     files = sorted(glob.glob(str(DATASET_ROOT / class_name / "*")))
-    return Path(files[0]) if files else None
+    if files:
+        return Path(files[0])
+    sample = ROOT / "assets" / "samples" / SAMPLES.get(class_name, "missing")
+    return sample if sample.exists() else None
 
 
 @pytest.fixture(scope="session")

@@ -89,9 +89,12 @@ class Predictor:
         self.model.avgpool.register_forward_hook(self._capture_features)
         self._gradcam = GradCAM(self.model, target_layer(self.model))
         self._infer_lock = threading.Lock()
-        # Warm-up so the first user request is fast.
-        with torch.inference_mode():
-            self.model(torch.zeros(1, 3, config.IMAGE_SIZE, config.IMAGE_SIZE, device=self.device))
+        # Warm-up so the first user request is fast. Only on CPU: on a Hugging Face
+        # ZeroGPU Space the "cuda" device at startup is emulated and the model may
+        # only run inside the @spaces.GPU function.
+        if self.device.type == "cpu":
+            with torch.inference_mode():
+                self.model(torch.zeros(1, 3, config.IMAGE_SIZE, config.IMAGE_SIZE, device=self.device))
 
     # ------------------------------------------------------------------ #
     def _capture_features(self, _m, _i, output: torch.Tensor) -> None:

@@ -10,7 +10,11 @@ source .venv/bin/activate
 if [ ! -f ".venv/.deps_installed" ]; then
   echo "Installing dependencies (first run only)..."
   python -m pip install --upgrade pip >/dev/null
-  python -m pip install -r requirements.txt
+  if [ "$(uname -s)" = "Linux" ]; then
+    python -m pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+  else
+    python -m pip install -r requirements.txt
+  fi
   echo ok > .venv/.deps_installed
 fi
 if [ ! -f "artifacts/plant_doctor_efficientnet_b0.pt" ]; then

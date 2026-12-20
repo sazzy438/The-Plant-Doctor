@@ -5,6 +5,7 @@ colorFrom: green
 colorTo: gray
 sdk: gradio
 sdk_version: 6.32.0
+python_version: "3.12"
 app_file: app.py
 pinned: false
 license: cc-by-sa-3.0
@@ -98,31 +99,31 @@ Environment variables: `PLANT_DOCTOR_MODEL` (checkpoint path), `PLANT_DOCTOR_MIN
 
 Hardware: CPU is enough (≈0.2–1 s per analysis on a laptop, ≈1 GB RAM). A CUDA GPU is used automatically if PyTorch detects one (install the matching torch wheel from pytorch.org instead of the CPU wheel in `requirements.txt`).
 
-## Deploying to Hugging Face Spaces
+## Deploying to Hugging Face Spaces (free, on ZeroGPU)
 
-This folder is already a valid Gradio Space (the YAML header at the top of this file is the Space configuration).
+The project is ready to run as a Gradio Space on Hugging Face's **ZeroGPU** hardware, the only free option for Gradio apps. The YAML header at the top of this file is the Space configuration (Gradio 6.32, Python 3.12); `requirements.txt` keeps PyTorch within the versions ZeroGPU supports (2.8 to 2.13); the analysis function in `app.py` carries the `@spaces.GPU` decorator ZeroGPU requires, and it does nothing when the app runs anywhere else.
 
-**Costs and plan requirements (checked November 2026 on huggingface.co/docs/hub/spaces-overview and huggingface.co/pricing — please re-check, they change):**
-* The *CPU Basic* hardware (2 vCPU, 16 GB RAM) has **no hourly charge**, but Hugging Face currently states that *creating* a Gradio or Docker Space **requires a paid plan: PRO (about US$9/month) for personal accounts**, or Team/Enterprise for organisations.
-* **Free personal accounts in good standing may still host up to 2 Gradio Spaces on "ZeroGPU" hardware.** Plant Doctor runs fine on ZeroGPU (it simply uses the CPU; no GPU code is required).
-* Free/CPU Basic Spaces go to sleep after inactivity (currently 48 h) and wake automatically when visited (first load then takes ~1 min).
-* Paid upgrades (CPU Upgrade ≈ US$0.03/h, T4 GPU ≈ US$0.40/h) are not needed for this app.
+**Costs and eligibility (checked December 2026 on huggingface.co/docs/hub/en/spaces-zerogpu; re-check, they change):**
+* Free personal accounts in good standing (**verified email, account older than 30 days**) can host up to **2 ZeroGPU Spaces for free**. Regular Gradio and Docker Spaces on CPU hardware require a paid PRO plan.
+* Until the account qualifies, the "Create a new Space" page offers only *Static*. Static Spaces cannot run this app. Use `notebooks/demo_colab.ipynb` for a temporary public link meanwhile.
+* Visitors use their own daily ZeroGPU allowance (currently 2 minutes for anonymous visitors, 5 minutes for logged-in free accounts). One analysis uses about a second of GPU time, so this is plenty for demos.
+* The Space sleeps after a period without visitors and wakes automatically on the next visit (the first load then takes about a minute).
+* Nothing in this project buys anything or stores credentials.
 
-**If the Space creation page only offers "Static" (Gradio and Docker locked):** your account is not yet eligible for ZeroGPU Spaces (verified email and an account older than 30 days are required). Wait until the account is old enough and try again. For a demo link in the meantime, open `notebooks/demo_colab.ipynb` in Google Colab and run all cells: it prints a temporary public `*.gradio.live` link that works while the notebook stays open.
+**Steps (website only, no Git needed)**
+1. Sign in at <https://huggingface.co> and make sure your email is verified (*Settings → Account*).
+2. Open <https://huggingface.co/new-space>. Space name `plant-doctor`; licence `cc-by-sa-3.0`; SDK **Gradio**; template **Blank**; hardware **ZeroGPU** (the free option); visibility Public. Click **Create Space**.
+3. Download a clean copy of this repository from GitHub (*Code → Download ZIP*) and extract it. Do not upload the folder you run locally: it contains the large `.venv` folder.
+4. On the Space page open **Files → Contribute → Upload files**. Drag in everything from the extracted folder **except** `.gitattributes`, `.gitignore`, `tests/` and `notebooks/` (they are not needed and `.gitattributes` would replace the Space's own). Folders can be dragged in directly. Make sure `artifacts/plant_doctor_efficientnet_b0.pt` (16 MB) and `artifacts/ood_statistics.npz` are in the list.
+5. Click **Commit changes to main**. The Space builds for about 3 to 6 minutes; follow progress in the **Logs** button. When the status turns *Running*, the app is live at `https://huggingface.co/spaces/<your-name>/plant-doctor`.
 
-Nothing in this project pays for anything or stores credentials. Decide which option you want before creating the Space.
-
-**Steps**
-1. Create a free account at <https://huggingface.co/join> (and, if you choose the PRO route, subscribe at <https://huggingface.co/pricing>).
-2. Go to <https://huggingface.co/new-space>: name it `plant-doctor`, SDK **Gradio**, hardware **ZeroGPU** (free route) or **CPU basic** (PRO route), visibility public or private, then *Create Space*.
-3. Upload the project files. Easiest without Git: on the Space page choose *Files → Add file → Upload files* and drag in everything **except** `.venv/`, `artifacts/last_checkpoint.pt`, `artifacts/splits/` and `tests/`. The checkpoint (`artifacts/plant_doctor_efficientnet_b0.pt`, ~16 MB) and `artifacts/ood_statistics.npz` must be included; files over 10 MB are stored with Git LFS automatically when uploaded through the website (`.gitattributes` is provided for command-line pushes).
-4. The Space builds automatically (3–5 minutes) and shows the app at `https://huggingface.co/spaces/<your-name>/plant-doctor`.
+**If the build fails:** open *Logs*, copy the last 30 lines, and use that text when asking for help; it names the exact problem.
 
 Command-line alternative (requires a *write* token from <https://huggingface.co/settings/tokens>; never put the token in any file):
 ```bash
 pip install huggingface_hub
 hf auth login
-hf upload <your-name>/plant-doctor . . --repo-type space --exclude ".venv/*" "artifacts/last_checkpoint.pt" "artifacts/splits/*" "tests/*"
+hf upload <your-name>/plant-doctor . . --repo-type space --exclude ".venv/*" ".git*" "artifacts/last_checkpoint.pt" "artifacts/splits/*" "tests/*" "notebooks/*"
 ```
 
 ## Training (reproducible pipeline)

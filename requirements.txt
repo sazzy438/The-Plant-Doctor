@@ -1,9 +1,11 @@
-# Plant Doctor — runtime and training dependencies.
-# CPU-only PyTorch wheels keep the install small; see README for the GPU variant.
---extra-index-url https://download.pytorch.org/whl/cpu
-torch>=2.4,<3
-torchvision>=0.19,<1
+# Plant Doctor - runtime and training dependencies.
+# PyTorch is kept within the versions Hugging Face ZeroGPU supports (2.8 - 2.13).
+# Windows and macOS get CPU builds from PyPI automatically; run_plant_doctor.sh
+# adds the PyTorch CPU index on Linux to avoid downloading GPU libraries.
+torch>=2.8,<2.14
+torchvision>=0.23,<0.29
 gradio>=6.0,<7
+spaces>=0.40
 numpy>=1.26
 pillow>=10.0
 scipy>=1.11

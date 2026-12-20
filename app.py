@@ -5,6 +5,13 @@ Hugging Face:  this file is the Space entry point (see README.md).
 """
 from __future__ import annotations
 
+# Hugging Face ZeroGPU: `spaces` must be imported before torch. Off Hugging Face
+# (local runs, Colab) the package is optional and its decorator does nothing.
+try:
+    import spaces
+except ImportError:  # pragma: no cover - local installs without the package
+    spaces = None
+
 import json
 import os
 import tempfile
@@ -66,8 +73,19 @@ def _shrink(image: Image.Image, max_side: int = 1024) -> Image.Image:
     return im
 
 
+def _gpu_task(fn):
+    """On a ZeroGPU Space, run ``fn`` in a GPU worker; everywhere else, unchanged."""
+    return spaces.GPU(duration=20)(fn) if spaces is not None else fn
+
+
+@_gpu_task
 def _run(image: Image.Image, file_name: str, region_note: str) -> dict:
-    """Run the full pipeline and return a JSON-friendly payload (plus PIL images)."""
+    """Run the full pipeline and return a JSON-friendly payload (plus PIL images).
+
+    All model computation (prediction and Grad-CAM) happens inside this function,
+    which is what ZeroGPU requires. Arguments and the returned payload are plain
+    picklable objects because ZeroGPU runs it in a separate worker process.
+    """
     res = PREDICTOR.predict(image, top_k=3, with_gradcam=True)
     heat = cam_to_heatmap(res.gradcam.cam)
     over = overlay_heatmap(image, res.gradcam.cam)
